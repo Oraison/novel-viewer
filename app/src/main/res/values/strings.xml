@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">노벨 뷰어</string>
+    <string name="menu">메뉴</string>
+    <string name="picker_hint">숨길 부분을 탭하세요</string>
+    <string name="picker_done">완료</string>
+</resources>

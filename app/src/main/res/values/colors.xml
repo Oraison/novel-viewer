@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#5B5BD6</color>
+    <color name="ic_launcher_bg">#5B5BD6</color>
+    <color name="fab_bg">#B3222222</color>
+    <color name="picker_bar_bg">#F0222222</color>
+</resources>
