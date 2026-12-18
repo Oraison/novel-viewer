@@ -107,6 +107,40 @@ Android Studio → **Open** → 이 폴더(`D:\Dogyu\Test\novelpia`)를 선택�
 
 키 파일과 비밀번호를 잃어버리면 같은 앱으로 업데이트할 수 없으니 따로 백업해 두세요.
 
+### 5. GitHub에서 자동 빌드 (릴리스)
+
+`.github/workflows/release.yml`이 GitHub Actions에서 릴리스 APK를 빌드합니다.
+
+- `v1.2.3` 같은 태그를 올리면, 그 버전으로 APK를 빌드해서 같은 이름의 GitHub 릴리스에 올립니다. 릴리스가 없으면 새로 만듭니다.
+- 저장소의 Actions 탭 → "릴리스 빌드" → Run workflow로 직접 실행하면, 시험 빌드만 하고 APK는 실행 결과의 Artifacts에 올립니다.
+- 앱 버전은 태그에서 정해집니다(`v1.2.3` → versionName `1.2.3`, versionCode `10203`). PC에서 빌드할 때는 `gradle.properties`의 `appVersion`을 씁니다.
+
+**처음 한 번: 서명 키를 저장소 Secrets에 등록**
+
+PC에서 아래 명령을 실행합니다. 비밀번호를 묻는 명령은 키를 만들 때 정한 비밀번호를 붙여 넣고 Enter를 누릅니다.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\keys\novel-viewer.jks")) | gh secret set NV_KEYSTORE_BASE64 --repo Oraison/novel-viewer
+```
+
+```powershell
+gh secret set NV_KEYSTORE_PASSWORD --repo Oraison/novel-viewer
+```
+
+키 비밀번호를 키스토어 비밀번호와 다르게 정했다면 `NV_KEY_PASSWORD`도 같은 방법으로 등록합니다. Secrets는 공개 저장소에서도 다른 사람에게 보이지 않습니다.
+
+**새 버전 올리기**
+
+```powershell
+git tag v1.0.1
+```
+
+```powershell
+git push origin v1.0.1
+```
+
+몇 분 뒤 Releases에 `novel-viewer-1.0.1.apk`가 올라옵니다.
+
 ## 알아둘 점
 
 - **구글 로그인**은 구글 정책상 앱 내 웹뷰에서 막혀 있습니다. 노벨피아 계정·카카오·네이버 로그인을 쓰거나, 안 되면 메뉴의 `외부 브라우저로 열기`를 쓰세요.
