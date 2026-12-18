@@ -10,3 +10,8 @@
 .cxx/
 *.apk
 *.aab
+
+# 릴리스 서명 키 정보(비밀번호 포함)
+keystore.properties
+*.jks
+*.keystore

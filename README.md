@@ -93,6 +93,20 @@ Android Studio → **Open** → 이 폴더(`D:\Dogyu\Test\novelpia`)를 선택�
 
 더 작은 APK를 원하면 **Build → Select Build Variant**에서 `release`를 고른 뒤 같은 방법으로 만들면 됩니다(코드 축소 적용).
 
+### 4. 릴리스 서명 키 (선택)
+
+릴리스 APK는 기본으로 디버그 키로 서명됩니다. 디버그 키는 PC마다 달라서, 다른 PC에서 빌드한 APK는 덮어 설치가 되지 않습니다. 계속 업데이트하려면 전용 키를 만들어 두세요.
+
+1. 키 만들기 (비밀번호를 두 번 입력합니다):
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\keys"
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\keys\novel-viewer.jks" -alias novel-viewer -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=이름, C=KR"
+   ```
+2. `keystore.properties.example`을 `keystore.properties`로 복사하고 키 경로와 비밀번호를 적습니다. 이 파일은 git에 올라가지 않습니다.
+3. `.\gradlew.bat assembleRelease`로 빌드하면 전용 키로 서명됩니다. `keystore.properties`가 없으면 디버그 키로 서명합니다.
+
+키 파일과 비밀번호를 잃어버리면 같은 앱으로 업데이트할 수 없으니 따로 백업해 두세요.
+
 ## 알아둘 점
 
 - **구글 로그인**은 구글 정책상 앱 내 웹뷰에서 막혀 있습니다. 노벨피아 계정·카카오·네이버 로그인을 쓰거나, 안 되면 메뉴의 `외부 브라우저로 열기`를 쓰세요.
