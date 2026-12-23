@@ -145,8 +145,8 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("tapGuideShown", false)
         set(v) = sp.edit { putBoolean("tapGuideShown", v) }
 
-    /** 이어서 볼 페이지. 없거나 홈과 같으면 null */
-    fun resumeUrl(): String? = lastUrl?.takeIf { it != homeUrl && it.trimEnd('/') != homeUrl.trimEnd('/') }
+    /** 이어서 볼 소설 회차. 예전 버전이 저장한 소설 외 페이지는 무시합니다. */
+    fun resumeUrl(): String? = lastUrl?.takeIf { ReaderController.isViewerUrl(it) }
 
     companion object {
         const val DEFAULT_HOME = "https://novelpia.com/"

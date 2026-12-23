@@ -184,7 +184,8 @@ class MainActivity : AppCompatActivity() {
                 reader.onPageFinished(url)
                 updateControls()
                 swipe.isRefreshing = false
-                if (isSiteUrl(url) && !askingResume) {
+                // 이어보기에는 소설 뷰어 화면만 저장합니다(랭킹·내 서재 등은 저장하지 않음).
+                if (ReaderController.isViewerUrl(url) && !askingResume) {
                     prefs.lastUrl = url
                     prefs.lastTitle = view.title
                 }
@@ -338,20 +339,34 @@ class MainActivity : AppCompatActivity() {
      * 메인 화면에서는 2초 안에 한 번 더 눌러야 앱이 닫힙니다.
      */
     private fun goBackOrHome() {
-        val url = web.url
-        val atHome = url == null || url.trimEnd('/') == prefs.homeUrl.trimEnd('/')
+        // 메인 화면은 맨 처음 화면으로 칩니다. 뒤로 갈 기록이 남아 있어도(이어보기로 열었던 소설 등)
+        // 거기로 돌아가지 않고 종료 확인으로 갑니다.
+        val atHome = isHomeUrl(web.url)
         when {
-            web.canGoBack() -> web.goBack()
-            !atHome -> {
-                clearHistoryOnLoad = true // 메인 화면에서 뒤로가기가 다시 소설로 가지 않게
-                web.loadUrl(prefs.homeUrl)
-            }
-            System.currentTimeMillis() - lastBackAt < 2000 -> finish()
-            else -> {
+            atHome && System.currentTimeMillis() - lastBackAt < 2000 -> finish()
+            atHome -> {
                 lastBackAt = System.currentTimeMillis()
                 toast("한 번 더 누르면 종료합니다")
             }
+            web.canGoBack() -> web.goBack()
+            else -> {
+                clearHistoryOnLoad = true // 메인 화면에서 뒤로가기가 다시 소설로 가지 않게
+                web.loadUrl(prefs.homeUrl)
+            }
         }
+    }
+
+    /**
+     * 메인 화면인지. 노벨피아 첫 화면(?sid=… 쿼리나 #해시가 붙어도)이나,
+     * 메뉴에서 홈으로 정한 페이지면 메인으로 봅니다.
+     */
+    private fun isHomeUrl(url: String?): Boolean {
+        if (url != null && url.trimEnd('/') == prefs.homeUrl.trimEnd('/')) return true
+        val uri = url?.let { Uri.parse(it) } ?: return true
+        val host = uri.host ?: return true
+        if (host != "novelpia.com" && !host.endsWith(".novelpia.com")) return false
+        val path = uri.path.orEmpty()
+        return path.isEmpty() || path == "/"
     }
 
     private fun item(label: String, action: () -> Unit) = label to action
@@ -755,7 +770,12 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         web.onPause()
         CookieManager.getInstance().flush()
-        if (!askingResume) web.url?.let { if (isSiteUrl(it)) prefs.lastUrl = it }
+        if (!askingResume) web.url?.let {
+            if (ReaderController.isViewerUrl(it)) {
+                prefs.lastUrl = it
+                web.title?.takeIf { t -> t.isNotBlank() }?.let { t -> prefs.lastTitle = t }
+            }
+        }
     }
 
     override fun onResume() {
