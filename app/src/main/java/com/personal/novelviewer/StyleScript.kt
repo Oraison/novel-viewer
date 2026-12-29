@@ -140,7 +140,28 @@ img,video,picture,canvas,iframe,svg image,[style*="background-image"]{filter:inv
       if(!loadsSince) loadsSince=Date.now();
       else if(Date.now()-loadsSince>5000){ window.__nvHideLoads(); loadsSince=0; }
     },1000);
+
+    // 하단 메뉴(홈·알림·최근기록)는 화면 아래에 떠 있고, 그 밑 공간은 원래 푸터가 채웁니다.
+    // 푸터를 숨기면 마지막 내용이 메뉴에 가려지므로, 메뉴 높이만큼 페이지 아래에 여백을 둡니다.
+    window.__nvPadNav=function(){
+      var b=document.body; if(!b) return;
+      var n=document.getElementById('bottom-nav-bar');
+      var h=0;
+      if(n && n.offsetHeight>0){
+        var cs=getComputedStyle(n);
+        if(cs.position==='fixed' && cs.display!=='none' && cs.visibility!=='hidden') h=n.offsetHeight;
+      }
+      var want=h? h+'px' : '';
+      if(b.style.getPropertyValue('padding-bottom')!==want){
+        if(want) b.style.setProperty('padding-bottom',want,'important');
+        else b.style.removeProperty('padding-bottom');
+      }
+    };
+    document.addEventListener('DOMContentLoaded',function(){ window.__nvPadNav(); });
+    window.addEventListener('resize',function(){ window.__nvPadNav(); });
+    setInterval(function(){ window.__nvPadNav(); },1000);
   }
+  if(window.__nvPadNav) window.__nvPadNav();
 })();
 """.trimIndent()
     }

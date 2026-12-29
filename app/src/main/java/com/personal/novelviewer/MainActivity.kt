@@ -27,6 +27,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -58,6 +59,16 @@ class MainActivity : AppCompatActivity() {
     private var pickerActive = false
     private var fabShown = true
     private var pendingLayoutEdit = false
+
+    // 설정 내보내기·가져오기: 안드로이드 파일 선택 화면으로 저장할 곳과 불러올 파일을 고릅니다.
+    private val exportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            uri?.let { exportSettings(it) }
+        }
+    private val importLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { confirmImport(it) }
+        }
 
     private val pickerJs by lazy { assets.open("picker.js").bufferedReader().use { it.readText() } }
 
@@ -420,10 +431,52 @@ class MainActivity : AppCompatActivity() {
                 web.url?.let { prefs.homeUrl = it; toast("홈 화면으로 설정했습니다") }
             },
             item("사용자 CSS 편집 (고급)") { showCssEditor() },
+            item("설정 내보내기 (파일로 저장)") {
+                exportLauncher.launch("novel-viewer-settings-${java.time.LocalDate.now()}.json")
+            },
+            item("설정 가져오기 (파일에서 불러오기)") {
+                importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            },
             item("외부 브라우저로 열기") { web.url?.let { openExternal(it) } },
         )
         AlertDialog.Builder(this)
             .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
+            .show()
+    }
+
+    private fun exportSettings(uri: Uri) {
+        runCatching {
+            contentResolver.openOutputStream(uri, "wt")!!.use { it.write(prefs.exportJson().toByteArray()) }
+        }.onSuccess {
+            toast("설정을 저장했습니다")
+        }.onFailure {
+            toast("저장하지 못했습니다: ${it.message}")
+        }
+    }
+
+    private fun confirmImport(uri: Uri) {
+        val text = runCatching {
+            contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrElse {
+            toast("파일을 읽지 못했습니다: ${it.message}")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("설정 가져오기")
+            .setMessage("지금 설정(숨긴 요소, 메인 배치, 읽기 설정 등)을 이 파일의 설정으로 모두 바꿉니다.")
+            .setPositiveButton("가져오기") { _, _ ->
+                runCatching { prefs.importJson(text) }
+                    .onSuccess {
+                        web.settings.textZoom = prefs.textZoom
+                        applyChromeColors()
+                        refreshStyles()
+                        updateControls()
+                        web.reload()
+                        toast("설정을 가져왔습니다")
+                    }
+                    .onFailure { toast("가져오지 못했습니다: ${it.message}") }
+            }
+            .setNegativeButton("취소", null)
             .show()
     }
 

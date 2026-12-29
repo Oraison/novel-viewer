@@ -15,3 +15,6 @@
 keystore.properties
 *.jks
 *.keystore
+
+# 핸드폰에서 받은 앱 설정 백업
+backup/

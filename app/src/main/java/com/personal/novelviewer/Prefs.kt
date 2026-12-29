@@ -148,7 +148,70 @@ class Prefs(context: Context) {
     /** 이어서 볼 소설 회차. 예전 버전이 저장한 소설 외 페이지는 무시합니다. */
     fun resumeUrl(): String? = lastUrl?.takeIf { ReaderController.isViewerUrl(it) }
 
+    /**
+     * 모든 설정을 JSON으로 내보냅니다(숨김 규칙, 프리셋, 메인 배치, 읽기 설정 등).
+     * 값마다 형식(t)을 같이 적어서 가져올 때 그대로 되살립니다.
+     */
+    fun exportJson(): String {
+        val settings = JSONObject()
+        sp.all.forEach { (key, value) ->
+            val entry = when (value) {
+                is String -> JSONObject().put("t", "s").put("v", value)
+                is Boolean -> JSONObject().put("t", "b").put("v", value)
+                is Int -> JSONObject().put("t", "i").put("v", value)
+                is Long -> JSONObject().put("t", "l").put("v", value)
+                is Float -> JSONObject().put("t", "f").put("v", value.toDouble())
+                is Set<*> -> JSONObject().put("t", "set").put("v", JSONArray(value.map { it.toString() }))
+                else -> null
+            }
+            if (entry != null) settings.put(key, entry)
+        }
+        return JSONObject()
+            .put("app", EXPORT_APP)
+            .put("format", 1)
+            .put("settings", settings)
+            .toString(2)
+    }
+
+    /**
+     * 내보낸 JSON으로 지금 설정을 모두 바꿉니다. 형식이 맞지 않으면 아무것도 바꾸지 않고 예외를 던집니다.
+     * @return 가져온 설정 개수
+     */
+    fun importJson(text: String): Int {
+        val root = JSONObject(text)
+        require(root.optString("app") == EXPORT_APP) { "노벨 뷰어 설정 파일이 아닙니다" }
+        val settings = root.getJSONObject("settings")
+        // 먼저 전부 읽어 본 뒤에 저장합니다(중간에 실패해도 기존 설정이 남도록).
+        val values = settings.keys().asSequence().map { key ->
+            val e = settings.getJSONObject(key)
+            key to when (e.getString("t")) {
+                "s" -> e.getString("v")
+                "b" -> e.getBoolean("v")
+                "i" -> e.getInt("v")
+                "l" -> e.getLong("v")
+                "f" -> e.getDouble("v").toFloat()
+                "set" -> e.getJSONArray("v").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+                else -> throw IllegalArgumentException("알 수 없는 설정 형식: $key")
+            }
+        }.toList()
+        sp.edit(commit = true) {
+            clear()
+            values.forEach { (key, v) ->
+                when (v) {
+                    is String -> putString(key, v)
+                    is Boolean -> putBoolean(key, v)
+                    is Int -> putInt(key, v)
+                    is Long -> putLong(key, v)
+                    is Float -> putFloat(key, v)
+                    is Set<*> -> putStringSet(key, v.map { it.toString() }.toSet())
+                }
+            }
+        }
+        return values.size
+    }
+
     companion object {
         const val DEFAULT_HOME = "https://novelpia.com/"
+        private const val EXPORT_APP = "novel-viewer"
     }
 }
