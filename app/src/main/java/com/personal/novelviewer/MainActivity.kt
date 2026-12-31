@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -35,6 +36,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.ScriptHandler
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
@@ -152,6 +154,25 @@ class MainActivity : AppCompatActivity() {
 
     // ───────────────────────── WebView ─────────────────────────
 
+    /**
+     * 핸드폰이 다크 모드에서 화면을 자동으로 어둡게 바꾸지 못하게 합니다.
+     * 일부 핸드폰은 페이지와 아이콘 색을 강제로 뒤집는데, 그러면 앱의 다크 모드와 겹쳐 아이콘이 안 보이거나 색이 이상해집니다.
+     * 이 앱에서는 메뉴의 '다크 모드'만 화면을 어둡게 합니다.
+     */
+    @Suppress("DEPRECATION")
+    private fun disableForcedDark() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            web.isForceDarkAllowed = false
+            root.isForceDarkAllowed = false
+        }
+        when {
+            WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING) ->
+                WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, false)
+            WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK) ->
+                WebSettingsCompat.setForceDark(web.settings, WebSettingsCompat.FORCE_DARK_OFF)
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         with(web.settings) {
@@ -163,6 +184,7 @@ class MainActivity : AppCompatActivity() {
             // WebView 표시("; wv")를 빼서 일반 모바일 브라우저처럼 보이게 합니다.
             userAgentString = userAgentString.replace("; wv", "")
         }
+        disableForcedDark()
 
         // 로그인 유지: 쿠키 허용
         CookieManager.getInstance().apply {
