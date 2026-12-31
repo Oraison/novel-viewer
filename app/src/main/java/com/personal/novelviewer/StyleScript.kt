@@ -11,9 +11,11 @@ import org.json.JSONObject
 object StyleScript {
 
     // 화면 전체를 반전하고, 사진·영상은 다시 반전해 원래 색으로 되돌립니다.
+    // SVG 아이콘(뷰어 메뉴의 검은 아이콘 등)은 페이지와 함께 반전되도록 두어서 어두운 배경에서 밝게 보이게 합니다.
     private const val DARK_CSS = """
 html{filter:invert(1) hue-rotate(180deg)!important;background:#fff!important}
 img,video,picture,canvas,iframe,svg image,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)!important}
+img[src*=".svg"]{filter:none!important}
 """
 
     /**

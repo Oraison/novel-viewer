@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 안 업데이트: 내려받은 APK(캐시의 updates 폴더)를 설치 화면에 넘길 때 씁니다. -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

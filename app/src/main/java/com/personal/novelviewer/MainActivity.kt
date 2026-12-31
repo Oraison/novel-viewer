@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
     private lateinit var reader: ReaderController
+    private lateinit var updater: Updater
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var progress: ProgressBar
     private lateinit var fab: ImageButton
@@ -77,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
+        updater = Updater(this, prefs)
 
         root = findViewById(R.id.root)
         web = findViewById(R.id.web)
@@ -107,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             openStartPage()
         }
+        updater.checkOnStart()
     }
 
     /** 앱을 처음 열 때: 설정에 따라 이어서 보기 / 메인 화면 / 매번 묻기 */
@@ -438,6 +441,10 @@ class MainActivity : AppCompatActivity() {
                 importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
             },
             item("외부 브라우저로 열기") { web.url?.let { openExternal(it) } },
+            item("업데이트 확인 (지금 ${updater.currentVersion})") { updater.checkNow() },
+            item("앱을 열 때 업데이트 확인: ${onOff(prefs.autoUpdateCheck)}") {
+                prefs.autoUpdateCheck = !prefs.autoUpdateCheck
+            },
         )
         AlertDialog.Builder(this)
             .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
@@ -834,6 +841,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        updater.onResume()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

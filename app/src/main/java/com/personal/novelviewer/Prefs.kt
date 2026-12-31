@@ -145,6 +145,21 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("tapGuideShown", false)
         set(v) = sp.edit { putBoolean("tapGuideShown", v) }
 
+    /** 앱을 열 때 새 버전이 있는지 확인(하루 한 번) */
+    var autoUpdateCheck: Boolean
+        get() = sp.getBoolean("autoUpdateCheck", true)
+        set(v) = sp.edit { putBoolean("autoUpdateCheck", v) }
+
+    /** 마지막으로 업데이트를 확인한 시각(ms) */
+    var lastUpdateCheck: Long
+        get() = sp.getLong("lastUpdateCheck", 0L)
+        set(v) = sp.edit { putLong("lastUpdateCheck", v) }
+
+    /** '이 버전 건너뛰기'를 고른 버전. 자동 확인에서만 건너뜁니다. */
+    var skippedVersion: String?
+        get() = sp.getString("skippedVersion", null)
+        set(v) = sp.edit { putString("skippedVersion", v) }
+
     /** 이어서 볼 소설 회차. 예전 버전이 저장한 소설 외 페이지는 무시합니다. */
     fun resumeUrl(): String? = lastUrl?.takeIf { ReaderController.isViewerUrl(it) }
 
